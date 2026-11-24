@@ -162,6 +162,23 @@ class FixerTest(unittest.TestCase):
         self.type(fixer, "ghbdtn? ")
         self.assertEqual(self.session.switches, ["ru"])
 
+    def test_automatic_fix_for_a_word_with_letters_on_punctuation_keys(self):
+        self.spellers["ru"].words.update({"хорошо", "люблю", "ещё", "работает"})
+        for meant in ("хорошо", "люблю", "ещё", "работает"):
+            with self.subTest(meant=meant):
+                self.session = FakeSession()
+                fixer = self.fixer(automatic=True)
+                self.type(fixer, keys.typed("us", strokes("ru", meant)) + " ")
+                self.assertEqual(self.session.switches, ["ru"])
+
+    def test_text_with_punctuation_inside_is_not_asked_as_a_word(self):
+        # hunspell splits it at the punctuation: "hf" of hf,jnftn (работает) is a word of its own
+        self.spellers["us"].words.add("hf,jnftn")
+        self.spellers["ru"].words.add("работает")
+        fixer = self.fixer(automatic=True)
+        self.type(fixer, "hf,jnftn ")
+        self.assertEqual(self.session.switches, ["ru"])
+
     def test_no_automatic_fix_for_a_word_of_the_layout_typed_in(self):
         fixer = self.fixer(automatic=True)
         self.type(fixer, "hello dog ")

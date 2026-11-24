@@ -507,15 +507,19 @@ class Fixer:
             self.put(tail, keys.other(self.session.layout()), tail)
 
     def wrong_layout(self, word):
-        """A word of two letters or more that is no word in the layout it was typed in, and is one in the other."""
+        """A word of two letters or more that is no word in the layout it was typed in, and is one in the other.
+        What was typed need not be letters: х ж э б ю ъ ё are on the us punctuation keys ([jhjij is хорошо)."""
         if len(word) < 2 or any(code in keys.DIGIT_KEYS and not shifted for code, shifted in word):
             return False
         current = self.session.layout()
         typed = bare(keys.typed(current, word))
         meant = bare(keys.typed(keys.other(current), word))
-        if len(typed) < 2 or not typed.isalpha() or not meant.isalpha():
+        if len(meant) < 2 or not meant.isalpha():
             return False
-        return not self.spellers[current].knows(typed) and self.spellers[keys.other(current)].knows(meant)
+        # Not asked when it is not all letters: hunspell splits at the punctuation and answers for the first piece
+        # (hf,jnftn = работает came back known, as "hf").
+        typed_is_word = typed.isalpha() and self.spellers[current].knows(typed)
+        return not typed_is_word and self.spellers[keys.other(current)].knows(meant)
 
 
 class Inputs:
