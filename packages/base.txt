@@ -13,6 +13,7 @@ polkit
 quickshell
 qt6-svg
 qt6-declarative
+qt6-imageformats  # WebP in the shell: a theme's animated menu header (nyan-medieval head.webp)
 waybar
 awww
 kitty
