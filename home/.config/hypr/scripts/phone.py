@@ -14,7 +14,8 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gio", "2.0")
-from gi.repository import Gio, GLib  # noqa: E402  (gi.require_version has to come first)
+gi.require_version("GLibUnix", "2.0")
+from gi.repository import Gio, GLib, GLibUnix  # noqa: E402  (gi.require_version has to come first)
 
 from command_table import Command, run  # noqa: E402
 
@@ -104,7 +105,19 @@ def watch():
     connection.signal_subscribe(BUS_NAME, None, None, None, None, Gio.DBusSignalFlags.NONE, changed)
     # Calls back at once, whether the daemon is there or not: that gives the first line.
     Gio.bus_watch_name_on_connection(connection, BUS_NAME, Gio.BusNameWatcherFlags.NONE, changed, changed)
+    quit_when_unread(loop, sys.stdout.fileno())
     loop.run()
+
+
+def quit_when_unread(loop, fd):
+    """Ends the loop once nobody reads fd. Quickshell leaves the processes it started running when it exits, and
+    a write, which would fail then, comes only with a phone's change: without one the watcher outlived every
+    shell restart (five of them were found a day later). A pipe whose reader is gone reports an error to poll."""
+    def gone(*_):
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    GLibUnix.fd_add_full(GLib.PRIORITY_DEFAULT, fd, GLib.IOCondition.ERR | GLib.IOCondition.HUP, gone)
 
 
 def plugin_call(device_id, plugin, method, args=None):
