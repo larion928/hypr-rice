@@ -183,6 +183,12 @@ install_apps() {  # install_apps ID...
     [ ${#flat[@]} -eq 0 ] || repo_pk+=(flatpak)
     [ "$appimages" = 0 ] || repo_pk+=(fuse2)
     if printf '%s\n' "${repo_pk[@]}" "${helper_pk[@]}" | grep -qE '^(steam|umu-launcher|lib32-.*)$'; then enable_multilib; fi
+    # A database from days ago names package files the mirrors and the hypr-rice repo no longer have
+    # (404). Arch supports a sync only together with the upgrade. rice update and repair do not upgrade:
+    # there aur_install reports the stale database instead.
+    if [ $((${#repo_pk[@]} + ${#helper_pk[@]} + ${#aur_pk[@]} + ${#aur_helper_pk[@]})) -gt 0 ]; then
+        pac -Syu || warn "система не обновилась, программы ставлю по старой базе пакетов"
+    fi
 
     [ ${#repo_pk[@]} -eq 0 ] || pac -S --needed "${repo_pk[@]}" || warn "часть программ из репозиториев не встала"
     # Helpers come in as dependencies, so they go with the program; one the user installed on their

@@ -30,9 +30,11 @@ use_fallback_mirrors() {
 # pacman's messages for a download that failed on the way, as opposed to a refusal (missing
 # package, conflict, broken database), where a retry or another mirror changes nothing. A 404
 # is not among them: it means a stale package database, which `pacman -Syu` fixes, not a retry.
+# curl's own words, not translated by pacman's locale.
+STALE_DATABASE_ERROR='returned error: 404'
 NETWORK_ERROR='Operation too slow|Could not resolve host|Connection timed out|Connection reset|Failed to connect|SSL connect error|transfer closed|Recv failure|failed to synchronize all databases'
 
-pac() {  # pacman that retries downloads cut off by a flaky network
+pac() {  # pacman that retries downloads cut off by a flaky network; its last errors stay in PAC_ERRORS
     # Stalled downloads ("Operation too slow") are common behind throttling; whatever was already
     # fetched stays in the cache, so every retry gets further. From the 2nd failure the fallback
     # mirrors go first, from the 3rd pacman stops giving up on slow transfers.
@@ -45,6 +47,7 @@ pac() {  # pacman that retries downloads cut off by a flaky network
         status=0
         sudo pacman --noconfirm "${extra[@]}" "$@" 2>"$errors" || status=$?
         cat "$errors" >&2
+        PAC_ERRORS=$(<"$errors")
         if [ "$status" -eq 0 ]; then
             rm -f "$errors"
             return 0
@@ -100,22 +103,34 @@ setup_pkg_repo() {
 
 aur_reachable() { curl -fsSI --max-time 10 https://aur.archlinux.org >/dev/null 2>&1; }
 
-aur_install() {  # AUR packages: hypr-rice repo first, then yay, then the GitHub mirror of the AUR
-    local pkg failed=() rest=()
+aur_install() {  # AUR packages: hypr-rice repo first, the rest built (aur_build)
+    local pkg rest=() stale=()
     [ $# -gt 0 ] || return 0
     for pkg in "$@"; do
         pacman -Qq "$pkg" >/dev/null 2>&1 && continue
         if pkg_repo_enabled && pacman -Si "hypr-rice/$pkg" >/dev/null 2>&1; then
             pac -S --needed "hypr-rice/$pkg" >/dev/null && continue
+            # The repo has a newer build than this database knows: building it here instead would
+            # take minutes, or hang on a source this network does not reach.
+            if grep -q "$STALE_DATABASE_ERROR" <<<"$PAC_ERRORS"; then
+                stale+=("$pkg")
+                continue
+            fi
         fi
         rest+=("$pkg")
     done
-    [ ${#rest[@]} -gt 0 ] || return 0
+    [ ${#stale[@]} -eq 0 ] || warn "не встали ${stale[*]}: база пакетов устарела, сначала обнови систему: rice upgrade"
+    [ ${#rest[@]} -eq 0 ] || aur_build "${rest[@]}" || return 1
+    [ ${#stale[@]} -eq 0 ]
+}
+
+aur_build() {  # AUR packages the hypr-rice repo lacks: yay, then the GitHub mirror of the AUR
+    local pkg failed=()
     if aur_reachable && ensure_yay; then
-        yay -S --needed --noconfirm --answerdiff None --answerclean None --removemake "${rest[@]}" >/dev/null 2>&1 \
+        yay -S --needed --noconfirm --answerdiff None --answerclean None --removemake "$@" >/dev/null 2>&1 \
             && return 0
     fi
-    for pkg in "${rest[@]}"; do
+    for pkg in "$@"; do
         pacman -Qq "$pkg" >/dev/null 2>&1 && continue
         info "собираю $pkg (PKGBUILD с зеркала AUR на GitHub)"
         build_from_github_mirror "$pkg" >/dev/null 2>&1 || failed+=("$pkg")

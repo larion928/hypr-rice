@@ -57,6 +57,19 @@ test_rice_apps_checked() {
     printf '%s\n' "${WARNINGS[@]}" | grep -q no-such-app || fail "о неизвестной программе не предупреждено"
 }
 
+# Programs are installed after the system upgrade: by an old database pacman asks for files the
+# mirrors and the hypr-rice repo no longer have (404).
+test_programs_installed_after_upgrade() {
+    load_rice
+    APP_IDS=(archiver)
+    APP_SRC[archiver]="file-roller 7zip"
+    APP_NAME[archiver]="Архиватор"
+    pac() { echo "pac $*" >> "$HOME/calls"; }
+    aur_install() { :; }
+    install_apps archiver >/dev/null 2>&1
+    [ "$(head -1 "$HOME/calls")" = "pac -Syu" ] || fail "порядок: $(cat "$HOME/calls")"
+}
+
 # A program's own package is installed as such, its helpers as dependencies; removing it takes its own
 # package and only those helpers that became orphans: one the user installed on purpose stays.
 test_program_helpers_kept_for_user() {

@@ -21,6 +21,29 @@ fake_pacman() {
     cp "$MIRRORLIST" "$HOME/mirrorlist.orig"
 }
 
+# A hypr-rice repo package missing on GitHub (404) means the database is older than the repo: no
+# build from source (it hung on a source this network does not reach), a word about rice upgrade.
+test_stale_database_not_built() {
+    load_rice
+    pkg_repo_enabled() { return 0; }
+    aur_build() { echo "build $*" >> "$HOME/calls"; }
+    fake_pacman "error: target not found: x" "ok" \
+        "error: failed retrieving file 'x.pkg.tar.zst' from github.com : The requested URL returned error: 404"
+    aur_install x >/dev/null 2>&1 && fail "aur_install сообщил об успехе"
+    [ ! -e "$HOME/calls" ] || fail "собирался: $(cat "$HOME/calls")"
+    printf '%s\n' "${WARNINGS[@]}" | grep -q "rice upgrade" || fail "нет совета обновить систему"
+}
+
+# Any other failure of the repo package still falls back to building it.
+test_repo_failure_built() {
+    load_rice
+    pkg_repo_enabled() { return 0; }
+    aur_build() { echo "build $*" >> "$HOME/calls"; }
+    fake_pacman "error: target not found: x" "ok" "error: x: signature is unknown trust"
+    aur_install x >/dev/null 2>&1 || fail "aur_install сообщил об ошибке"
+    [ "$(cat "$HOME/calls")" = "build x" ] || fail "сборка: $(cat "$HOME/calls" 2>/dev/null)"
+}
+
 # pac returns as soon as pacman does, with rice's sudo keeper running in the background: waiting on
 # $! once waited on that keeper for ever, after a finished system upgrade.
 test_pac_returns_with_background_job() {
