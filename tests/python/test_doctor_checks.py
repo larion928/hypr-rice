@@ -215,15 +215,22 @@ class RiceTest(CheckTest):
         self.runner.on("busctl --user status", "PID=2\nComm=mako\n")
         self.runner.on("quickshell list", "No running instances for x\n")
         found = rice.detect(self.machine.context(env=self.env))
-        self.assertEqual(keys(found), ["rice:notifications", "rice:waybar", "rice:osd"])
+        self.assertEqual(keys(found), ["rice:notifications", "rice:waybar", "rice:shell"])
         self.assertTrue(all(finding.cure.kind.value == "auto" for finding in found))
 
     def test_start_cure_fails_when_the_part_does_not_come_up(self):
         self.runner.on("quickshell list", "No running instances for x\n")
-        osd = next(part for part in rice.COMPONENTS if part.key == "osd")
+        shell = next(part for part in rice.COMPONENTS if part.key == "shell")
         with mock.patch.object(rice, "WAIT_STEP_SECONDS", 0), self.assertRaises(CureFailed):
-            rice.start_action(osd)(self.machine.context(env=self.env))
-        self.assertEqual(self.runner.spawned[0][:2], ["sh", "-c"])
+            rice.start_action(shell)(self.machine.context(env=self.env))
+        self.assertEqual(self.runner.spawned[0][0], "bash")
+        self.assertIn("menus_start", self.runner.spawned[0][-1])
+
+    def test_the_shell_asked_about_is_the_resident_one(self):
+        self.all_running()
+        rice.detect(self.machine.context(env=self.env))
+        listed = [call for call in self.runner.calls if call[:2] == ["quickshell", "list"]]
+        self.assertEqual(listed[0][-1], str(self.machine.home / ".config/quickshell/shell"))
 
     def test_config_errors_and_a_stale_theme_link(self):
         self.all_running()

@@ -81,19 +81,19 @@ def start_waybar(ctx):
                 "waybar запущен, но панель не показалась (подробности: ~/.cache/waybar-start.log)", timeout=90)
 
 
-# The OSD's quickshell config, and the command hyprland.lua starts it with at login (it has no script of
-# its own). Asked through quickshell's own instance list, not by a process's command line.
-OSD_CONFIG = ".config/quickshell/osd"
-OSD_COMMAND = f"OSD_BACKLIGHT=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1) quickshell -d -p ~/{OSD_CONFIG}"
+# The resident shell: the menus, the OSD and the screenshot overlay (one Quickshell since e3e8b2e). Asked through
+# quickshell's own instance list, not by a process's command line; started as its menu scripts start it.
+SHELL_CONFIG = ".config/quickshell/shell"
 
 
-def osd_running(ctx):
-    listed = ctx.run(["quickshell", "list", "--path", str(ctx.home / OSD_CONFIG)])
+def shell_running(ctx):
+    listed = ctx.run(["quickshell", "list", "--path", str(ctx.home / SHELL_CONFIG)])
     return listed.ok and listed.out.startswith("Instance ")
 
 
-def start_osd(ctx):
-    spawn_or_fail(ctx, ["sh", "-c", OSD_COMMAND])
+def start_shell(ctx):
+    menus = ctx.home / ".config/quickshell/menus.sh"
+    spawn_or_fail(ctx, ["bash", "-c", f'source "{menus}" && menus_start'])
 
 
 def start_awww(ctx):
@@ -118,7 +118,8 @@ COMPONENTS = (
     Component("notifications", "уведомления (histuid на шине org.freedesktop.Notifications)", "histuid",
               histuid_owns_notifications, start_histuid),
     Component("waybar", "панель waybar", "waybar", process_running("waybar"), start_waybar),
-    Component("osd", "OSD громкости и яркости (quickshell)", "quickshell", osd_running, start_osd),
+    Component("shell", "оболочка quickshell (меню, OSD громкости и яркости, скриншоты)", "quickshell",
+              shell_running, start_shell),
     Component("awww", "демон обоев awww-daemon", "awww-daemon", process_running("awww-daemon"), start_awww),
     Component("portal", "портал xdg-desktop-portal-hyprland (запись и показ экрана)", "xdg-desktop-portal-hyprland",
               portal_running, start_portal),
