@@ -87,13 +87,12 @@ def has_terminal():
 
 
 def ask_on_terminal(question):
-    try:
-        with open("/dev/tty", "r+") as terminal:
-            terminal.write(f"\n  {question}")
-            terminal.flush()
-            return terminal.readline().strip().lower().startswith(("y", "д"))
-    except OSError:
-        return False
+    # Two opens: "r+" wants a seekable file, and a terminal is not one (the error, an OSError, once answered
+    # every question "no" unasked). fix() has checked that the terminal is there.
+    with open("/dev/tty", "w") as screen, open("/dev/tty") as keyboard:
+        screen.write(f"\n  {question}")
+        screen.flush()
+        return keyboard.readline().strip().lower().startswith(("y", "д"))
 
 
 def save_state(ctx, sections, home):

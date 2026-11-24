@@ -3,6 +3,7 @@ design fails (numbered as in the review of sysdoc), plus the report, --fix and -
 import io
 import json
 import os
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -306,6 +307,39 @@ class ReportTest(DoctorTest):
     def test_examine_returns_a_section_per_check(self):
         self.assertEqual(len(examine(self.machine.context())), 11)
 
+
+
+class TerminalQuestionTest(unittest.TestCase):
+    """--fix asks on the controlling terminal: a child process on a pseudo-terminal of its own answers."""
+
+    def answer(self, typed):
+        repo = Path(__file__).resolve().parents[2]
+        pid, terminal = os.forkpty()
+        if pid == 0:
+            os.chdir(repo)
+            os.execvp(sys.executable, [sys.executable, "-c",
+                                       "from doctor.__main__ import ask_on_terminal as a; print(a('q?'))"])
+        os.write(terminal, typed.encode())
+        seen = b""
+        while True:
+            try:
+                chunk = os.read(terminal, 1024)
+            except OSError:  # the child is gone: Linux reports EIO on the terminal
+                break
+            if not chunk:
+                break
+            seen += chunk
+        os.waitpid(pid, 0)
+        os.close(terminal)
+        return seen.decode()
+
+    def test_the_question_is_shown_and_yes_is_heard(self):
+        seen = self.answer("д\n")
+        self.assertIn("q?", seen)
+        self.assertIn("True", seen)
+
+    def test_anything_else_is_no(self):
+        self.assertIn("False", self.answer("\n"))
 
 if __name__ == "__main__":
     unittest.main()
