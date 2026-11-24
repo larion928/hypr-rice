@@ -32,6 +32,7 @@ use_fallback_mirrors() {
 # is not among them: it means a stale package database, which `pacman -Syu` fixes, not a retry.
 # curl's own words, not translated by pacman's locale.
 STALE_DATABASE_ERROR='returned error: 404'
+stale_database() { grep -q "$STALE_DATABASE_ERROR" <<<"$PAC_ERRORS"; }  # after a failed pac
 NETWORK_ERROR='Operation too slow|Could not resolve host|Connection timed out|Connection reset|Failed to connect|SSL connect error|transfer closed|Recv failure|failed to synchronize all databases'
 
 pac() {  # pacman that retries downloads cut off by a flaky network; its last errors stay in PAC_ERRORS
@@ -112,7 +113,7 @@ aur_install() {  # AUR packages: hypr-rice repo first, the rest built (aur_build
             pac -S --needed "hypr-rice/$pkg" >/dev/null && continue
             # The repo has a newer build than this database knows: building it here instead would
             # take minutes, or hang on a source this network does not reach.
-            if grep -q "$STALE_DATABASE_ERROR" <<<"$PAC_ERRORS"; then
+            if stale_database; then
                 stale+=("$pkg")
                 continue
             fi

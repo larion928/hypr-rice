@@ -7,7 +7,14 @@ cmd_repair() {
     local base=() aur=()
     mapfile -t base < <(list "$SRC/packages/base.txt")
     mapfile -t aur < <(list "$SRC/packages/aur.txt")
-    pac -S --needed "${base[@]}" >/dev/null || warn "не все основные пакеты встали"
+    if ! pac -S --needed "${base[@]}" >/dev/null; then
+        # One package pacman cannot fetch stops them all; by an old database that is every new version.
+        if stale_database; then
+            warn "основные пакеты не встали: база пакетов устарела, сначала обнови систему: rice upgrade"
+        else
+            warn "не все основные пакеты встали"
+        fi
+    fi
     pkg_repo_enabled || setup_pkg_repo
     aur_install "${aur[@]}" || true
     mark_rice_packages_explicit

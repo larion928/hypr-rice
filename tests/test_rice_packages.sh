@@ -34,6 +34,24 @@ test_stale_database_not_built() {
     printf '%s\n' "${WARNINGS[@]}" | grep -q "rice upgrade" || fail "нет совета обновить систему"
 }
 
+# rice repair does not upgrade the system: a base package 404 by an old database is reported with rice upgrade.
+test_repair_reports_stale_database() {
+    load_rice
+    need_sudo() { :; }
+    pkg_repo_enabled() { :; }
+    aur_install() { :; }
+    mark_rice_packages_explicit() { :; }
+    load_install_mode() { :; }
+    setup_system() { :; }
+    setup_maintenance() { :; }
+    setup_features() { :; }
+    apply_theme() { :; }
+    finish() { :; }
+    pac() { PAC_ERRORS="error: failed retrieving file 'noto-fonts.pkg.tar.zst' from mirror : The requested URL returned error: 404"; return 1; }
+    cmd_repair >/dev/null 2>&1
+    printf '%s\n' "${WARNINGS[@]}" | grep -q "rice upgrade" || fail "предупреждения: ${WARNINGS[*]}"
+}
+
 # Any other failure of the repo package still falls back to building it.
 test_repo_failure_built() {
     load_rice
