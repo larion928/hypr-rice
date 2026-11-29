@@ -24,6 +24,7 @@ ayugram     | Общение    | AyuGram                          | aur:ayugram
 telegram    | Общение    | Telegram                         | telegram-desktop
 discord     | Общение    | Discord                          | discord
 vesktop     | Общение    | Vesktop (Discord с плагинами)    | aur:vesktop-bin
+serein      | Общение    | Serein (Discord на Rust)         | aur:serein-bin
 element     | Общение    | Element (Matrix)                 | element-desktop
 signal      | Общение    | Signal                           | signal-desktop
 zoom        | Общение    | Zoom                             | flatpak:us.zoom.Zoom
@@ -63,6 +64,8 @@ obs         | Медиа      | OBS Studio                       | obs-studio
 mpv         | Медиа      | mpv                              | mpv
 vlc         | Медиа      | VLC                              | vlc vlc-plugins-all
 spotify     | Медиа      | Spotify                          | spotify-launcher
+spotifast   | Медиа      | Spotifast (Spotify на Rust)      | aur:spotifast-bin
+ytmrs       | Медиа      | YTM-RS (YouTube Music)           | aur:ytm-rs-bin
 kdenlive    | Медиа      | Kdenlive (видеоредактор)         | kdenlive
 shotcut     | Медиа      | Shotcut (видеоредактор)          | shotcut
 handbrake   | Медиа      | HandBrake (перекодирование видео) | handbrake
