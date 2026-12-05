@@ -15,7 +15,7 @@
 # install ends; every sudo call, yay's too, goes through a wrapper that hands it to sudo -S.
 #   rice-install-package [--notice TEXT] [--switch-on FEATURE] PACKAGE...   check the password, start, exit 0
 #   rice-install-package --run DIR NOTICE FEATURE PACKAGE...                 the install itself (started by the line above)
-set -u
+set -uo pipefail
 
 # The folder with the password goes however this ends; SIGKILL cannot be caught, so a folder left by
 # a killed run is removed by the next one (see below) or at the next login, $XDG_RUNTIME_DIR being RAM.
@@ -47,6 +47,17 @@ install_packages() {
     fi
 }
 
+journal_packages_before() {
+    pacman -Qq 2>/dev/null | sort -o "$private/packages-before"
+}
+
+journal_packages_after() {
+    local journal="$HOME/.local/share/hypr-rice/package-journal"
+    pacman -Qq 2>/dev/null | sort -o "$private/packages-after" || return 1
+    mkdir -p "$(dirname "$journal")"
+    comm -13 "$private/packages-before" "$private/packages-after" | sed 's/^/installed\t/' >> "$journal"
+}
+
 # The log's last line and the notification; "@@done" means everything is over, the password gone too.
 report() {
     local names refusal
@@ -75,7 +86,12 @@ if [ "${1:-}" = --run ]; then
     packages=("$@")
     trap forget_password EXIT
     trap 'exit 1' INT TERM HUP
-    install_packages
+    if journal_packages_before; then
+        install_packages
+        journal_packages_after || echo "Изменение пакетов не записано в журнал rice."
+    else
+        echo "pacman не смог прочитать список пакетов; установка отменена."
+    fi
     forget_password
     trap - EXIT
     report

@@ -1,0 +1,6 @@
+[Unit]
+Description=Daily hypr-rice settings snapshot
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/rice snapshot daily

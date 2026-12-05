@@ -49,6 +49,8 @@ PATHS=(
     .config/systemd/user/cache-trim.timer
     .config/systemd/user/rice-doctor.service
     .config/systemd/user/rice-doctor.timer
+    .config/systemd/user/rice-backup.service
+    .config/systemd/user/rice-backup.timer
     .config/systemd/user/rice-clipboard.service
     .config/systemd/user/rice-kdeconnect.service
     .config/systemd/user/rice-layout-fixer.service

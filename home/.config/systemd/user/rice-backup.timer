@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily hypr-rice settings snapshot
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
