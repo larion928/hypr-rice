@@ -6,6 +6,11 @@ fake_pacman() {
     printf '%s\n' "$@" > "$HOME/pacman-script"
     pacman() {
         local run line
+        if [ "$1" = -Qq ]; then
+            [ $# -eq 1 ] && return 0
+            return 1
+        fi
+        [ "$1" = -Qqe ] && return 0
         run=$(( $(cat "$HOME/pacman-runs" 2>/dev/null || echo 0) + 1 ))
         echo "$run" > "$HOME/pacman-runs"
         line=$(sed -n "${run}p" "$HOME/pacman-script")
@@ -27,7 +32,7 @@ test_stale_database_not_built() {
     load_rice
     pkg_repo_enabled() { return 0; }
     aur_build() { echo "build $*" >> "$HOME/calls"; }
-    fake_pacman "error: target not found: x" "ok" \
+    fake_pacman "ok" \
         "error: failed retrieving file 'x.pkg.tar.zst' from github.com : The requested URL returned error: 404"
     aur_install x >/dev/null 2>&1 && fail "aur_install сообщил об успехе"
     [ ! -e "$HOME/calls" ] || fail "собирался: $(cat "$HOME/calls")"
@@ -57,7 +62,7 @@ test_repo_failure_built() {
     load_rice
     pkg_repo_enabled() { return 0; }
     aur_build() { echo "build $*" >> "$HOME/calls"; }
-    fake_pacman "error: target not found: x" "ok" "error: x: signature is unknown trust"
+    fake_pacman "ok" "error: x: signature is unknown trust"
     aur_install x >/dev/null 2>&1 || fail "aur_install сообщил об ошибке"
     [ "$(cat "$HOME/calls")" = "build x" ] || fail "сборка: $(cat "$HOME/calls" 2>/dev/null)"
 }

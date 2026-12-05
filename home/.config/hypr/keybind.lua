@@ -12,7 +12,7 @@
 --            globals = { ["discord:discord-push-to-talk"] = "mouse:276" } }
 
 -- Locals from hyprland.lua are not visible here: every require() is its own scope.
-local terminal    = "kitty"
+local terminal    = "kitty --single-instance"
 local fileManager = "thunar"
 local menu        = "~/.local/bin/launcher"
 -- The default browser (xdg-settings), so it follows whichever one is installed.

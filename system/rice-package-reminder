@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+mapfile -t install < "$DIR/install"
+
+installed_only() {
+    local package
+    while IFS= read -r package; do
+        [ -n "$package" ] && pacman -Qq "$package" >/dev/null 2>&1 && printf '%s\n' "$package"
+    done
+}
+
+mapfile -t remove < <(installed_only < "$DIR/remove")
+mapfile -t as_deps < <(installed_only < "$DIR/as-deps")
+mapfile -t as_explicit < <(installed_only < "$DIR/as-explicit")
+summary="Удалить пакеты, установленные rice: ${remove[*]:-нет}. Вернуть удалённые: ${install[*]:-нет}."
+if ! command -v zenity >/dev/null; then
+    notify-send "Пакеты hypr-rice" "$summary Для решения запусти $DIR/remind в терминале." || true
+    exit 1
+fi
+
+if zenity --question --title="Пакеты hypr-rice" --text="$summary"; then
+    [ ${#remove[@]} -eq 0 ] || pkexec pacman -R --noconfirm -- "${remove[@]}"
+    [ ${#install[@]} -eq 0 ] || pkexec pacman -S --needed --noconfirm -- "${install[@]}"
+    [ ${#as_deps[@]} -eq 0 ] || pkexec pacman -D --asdeps -- "${as_deps[@]}"
+    [ ${#as_explicit[@]} -eq 0 ] || pkexec pacman -D --asexplicit -- "${as_explicit[@]}"
+fi
+
+systemctl --user disable --now rice-package-reminder.timer >/dev/null 2>&1 || true
+rm -f "$HOME/.config/systemd/user/rice-package-reminder.service" \
+      "$HOME/.config/systemd/user/rice-package-reminder.timer"
+systemctl --user daemon-reload >/dev/null 2>&1 || true
+rm -rf -- "$DIR"

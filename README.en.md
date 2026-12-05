@@ -43,6 +43,23 @@ When another rice or desktop is found (niri, KDE, GNOME, another Hyprland rice, 
   `kitty`, `mako`, `fish`. Only a foreign Hyprland config is replaced. The GTK theme (Thunar, file
   dialogs) stays shared. You may keep your own login screen; Hyprland shows up in its session list.
 
+### Snapshots and uninstall
+
+Before rice installs or removes packages, it creates an immutable `baseline` snapshot of the settings it may
+change, service states, and the package list with install reasons. Snapshots live in
+`~/.local/share/hypr-rice/snapshots` and their SHA-256 checksums are verified before restoration. User settings
+are saved daily; seven daily and four weekly points are kept. `rice snapshot` creates one manually and
+`rice snapshots` lists them. Uninstall always makes a separate safety snapshot first.
+
+`rice uninstall` can restore the pre-install state, restore another snapshot, or only remove the rice's files
+without restoring settings. Packages can be kept, restored to the selected snapshot, or left with a reminder
+seven days later. “Full removal” restores the baseline and packages, then deletes the rice's repository,
+settings, cache, snapshots and old `.rice-backup-*` folders. User documents, wallpapers and screenshots stay.
+
+Package rollback covers only pacman/AUR operations recorded in the rice's journal; Flatpak is not included.
+It does not undo general Arch upgrades or restore exact old package versions; that requires a whole-filesystem
+snapshot.
+
 ### When something is blocked
 
 - **AUR unreachable** (`TLS connect error … unexpected eof`): nothing to do. AUR packages come
@@ -257,7 +274,8 @@ The install leaves a `rice` command. Its menu opens in a terminal or from the la
 | `rice repair` | repair: SDDM login screen, GTK theme, services, features |
 | `rice mouse-test` | the mouse sensor's angle (and the rotation that undoes it), resolution, polling rate |
 | `rice report` | write `~/rice-report.txt` to send to whoever helps you |
-| `rice uninstall` | remove the rice and restore the configs from before it |
+| `rice snapshot` / `rice snapshots` | create a snapshot / list restore points |
+| `rice uninstall` | remove the rice, with a choice of settings and package restoration |
 
 ## Your own settings
 

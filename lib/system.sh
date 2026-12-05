@@ -121,7 +121,8 @@ CACHE_TRIM_HOOK=/etc/pacman.d/hooks/rice-cache-trim.hook
 setup_maintenance() {  # package caches kept under 200 MB, weekly TRIM for SSDs
     sudo install -m755 "$SRC/system/rice-cache-trim" "$CACHE_TRIM"
     sudo install -Dm644 "$SRC/system/rice-cache-trim.hook" "$CACHE_TRIM_HOOK"
-    systemctl --user enable cache-trim.timer >/dev/null 2>&1 || warn "не включился cache-trim.timer"
+    systemctl --user enable cache-trim.timer rice-backup.timer >/dev/null 2>&1 \
+        || warn "не включились cache-trim.timer и rice-backup.timer"
     sudo systemctl enable fstrim.timer >/dev/null 2>&1 || warn "не включился fstrim.timer"
     ok "кэш пакетов не больше 200 МБ, TRIM для SSD раз в неделю"
 }
@@ -132,7 +133,7 @@ teardown_system() {
     local f conf
     sudo rm -f "$SUDOERS_RULE" "$THEME_ROOT" "$CACHE_TRIM" "$CACHE_TRIM_HOOK" "$SDDM_CONF_D/99-hypr-rice.conf" \
         "$TMPFILES_D/hypr-rice-power.conf" "$TMPFILES_D/hypr-rice-battery.conf"
-    systemctl --user disable --now cache-trim.timer rice-doctor.timer >/dev/null 2>&1 || true
+    systemctl --user disable --now cache-trim.timer rice-doctor.timer rice-backup.timer >/dev/null 2>&1 || true
     if cmp -s "$TMPFILES_D/fn-lock.conf" "$SRC/system/fn-lock.conf"; then sudo rm -f "$TMPFILES_D/fn-lock.conf"; fi
     # hypr-theme-root writes this one when no theme was set at all.
     if cmp -s "$SDDM_CONF_D/10-theme.conf" "$SRC/system/sddm-theme.conf"; then sudo rm -f "$SDDM_CONF_D/10-theme.conf"; fi

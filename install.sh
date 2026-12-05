@@ -26,6 +26,11 @@ command -v pacman >/dev/null || die "нужен Arch Linux или произво
 curl -fsSI --max-time 15 https://github.com >/dev/null || die "нет доступа к github.com (интернет?)"
 
 if ! command -v git >/dev/null; then
+    BOOTSTRAP_PACKAGES="$HOME/.cache/hypr-rice/bootstrap"
+    mkdir -p "$BOOTSTRAP_PACKAGES"
+    pacman -Qq | sort > "$BOOTSTRAP_PACKAGES/packages.all"
+    pacman -Qqe | sort > "$BOOTSTRAP_PACKAGES/packages.explicit"
+    pacman -Q > "$BOOTSTRAP_PACKAGES/packages.versions"
     echo "    Нужен git, введи пароль sudo:"
     if { : </dev/tty; } 2>/dev/null; then sudo -v </dev/tty; else sudo -v; fi || die "sudo не сработал"
     # A stale database is fixed by a sync together with the upgrade: Arch does not support one without it.

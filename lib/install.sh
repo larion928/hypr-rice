@@ -22,6 +22,7 @@ cmd_install() {
     step "Вопросы (дальше всё пойдёт само)"
     inspect_existing_desktop
     pick_apps install
+    prepare_baseline_snapshot
 
     step "Пакеты из официальных репозиториев"
     local base=()
@@ -30,7 +31,9 @@ cmd_install() {
     if pacman -Qq pulseaudio >/dev/null 2>&1; then
         local pa=()
         mapfile -t pa < <(pacman -Qq | grep -E '^pulseaudio(-|$)')
+        journal_packages_before || die "pacman не смог прочитать список пакетов; ничего не изменено"
         sudo pacman -Rdd --noconfirm "${pa[@]}" >/dev/null
+        journal_packages_after || warn "замена PulseAudio не записана в журнал rice"
         info "PulseAudio заменён на PipeWire"
     fi
     pac -Syu --needed "${base[@]}" || die "не удалось поставить основные пакеты (интернет или зеркала)"
@@ -48,6 +51,7 @@ cmd_install() {
         step "Выбранные программы"
         install_apps "${PICKED[@]}"
     fi
+    journal_packages_from "$BASELINE_SNAPSHOT/packages.all"
 
     apply_rice "$theme"
     finish
@@ -123,12 +127,15 @@ load_install_mode() {
 # Remembers the install: the version, the mode and the login screen choice, and the backup that
 # uninstall puts back.
 record_install() {
-    local backup
+    local backup snapshot
     backup=$(install_setting backup)
+    snapshot=$(install_setting snapshot)
     [ "$DO_BACKUP" = 1 ] && backup=$BACKUP
+    [ -n "${BASELINE_SNAPSHOT:-}" ] && snapshot=$BASELINE_SNAPSHOT
     echo "$(git -C "$SRC" log -1 --format='%h %cs' 2>/dev/null || echo local) $STAMP" > "$MARKER"
     mkdir -p "$HOME/.config/hypr-rice"
-    printf '%s\n' "mode=$MODE" "use_sddm=$USE_SDDM" ${backup:+"backup=$backup"} > "$HOME/.config/hypr-rice/install.conf"
+    printf '%s\n' "mode=$MODE" "use_sddm=$USE_SDDM" ${backup:+"backup=$backup"} \
+        ${snapshot:+"snapshot=$snapshot"} > "$HOME/.config/hypr-rice/install.conf"
     [ -f "$TRUST" ] || install -m644 "$SRC/system/allowed_signers" "$TRUST"
 }
 

@@ -19,7 +19,7 @@ shift 3  # -S -p ""
 [ "$1" = -v ] && exit 0
 "$@"
 EOF
-    printf '#!/bin/sh\necho "pacman $*" >> "$CALLS"\ncase "$1" in -Si) [ "$2" = repo-pkg ] ;; -Q) exit 0 ;; esac\n' > "$bin/pacman"
+    printf '#!/bin/sh\necho "pacman $*" >> "$CALLS"\ncase "$1" in -Si) [ "$2" = repo-pkg ] ;; -Q) exit 0 ;; -Qq) [ ! -e "$HOME/.packages-added" ] || printf "repo-pkg\\naur-pkg\\n" ;; -S) touch "$HOME/.packages-added" ;; esac\n' > "$bin/pacman"
     printf '#!/bin/sh\necho "yay $*" >> "$CALLS"\n' > "$bin/yay"
     printf '#!/bin/sh\necho "notify-send $*" >> "$CALLS"\n' > "$bin/notify-send"
     chmod +x "$bin"/*
@@ -40,6 +40,8 @@ EOF
     grep -q "^yay -S .*--sudo $HOME/run/rice-sudo\.[^ ]*/sudo --mflags --config .*makepkg.conf aur-pkg$" "$calls" || fail "yay вызван без обёртки sudo: $(grep yay "$calls")"
     grep -q "^features.py on clipboard$" "$calls" || fail "функция не включена после установки"
     grep -q "^notify-send -a hypr-rice Установлено: repo-pkg, aur-pkg Где искать$" "$calls" || fail "не то уведомление: $(grep notify "$calls")"
+    grep -qx $'installed\trepo-pkg' "$HOME/.local/share/hypr-rice/package-journal" || fail "репозиторный пакет не записан"
+    grep -qx $'installed\taur-pkg' "$HOME/.local/share/hypr-rice/package-journal" || fail "AUR-пакет не записан"
     ! grep -q "right\|wrong" "$calls" || fail "пароль попал в аргументы команд"
     [ -z "$(ls -d "$HOME"/run/rice-sudo.* 2>/dev/null)" ] || fail "остались файлы с паролем"
 }

@@ -284,7 +284,7 @@ test_install_sh_branches() {
 test_help_lists_every_command() {
     local cmd help
     help=$("$REPO/rice" help)
-    for cmd in install apps remove update upgrade proton games repair report doctor features uninstall; do
+    for cmd in install apps remove update upgrade proton games repair report doctor features snapshot snapshots uninstall; do
         grep -q "^  rice $cmd " <<<"$help" || fail "в справке нет rice $cmd"
     done
 }

@@ -13,9 +13,11 @@
 #   rice repair       re-apply SDDM, GTK theme, services and features
 #   rice features     the rice's features, on or off; rice features on|off <id> switches one
 #   rice report       write ~/rice-report.txt for whoever helps you debug
+#   rice snapshot     save a restore point; rice snapshot daily saves user settings only
+#   rice snapshots    list restore points
 #   rice mouse-test   the mouse's sensor angle (and the rotation that undoes it), resolution, polling rate
 #   rice doctor       check the system and the rice; --fix [-y] cures, --full slow checks too (rice doctor -h)
-#   rice uninstall    remove the rice and put the last backup back
+#   rice uninstall    remove the rice, optionally restoring settings and packages
 #
 # Environment: RICE_THEME, RICE_ASSUME=y|n, RICE_APPS=all|none|id,id, RICE_MODE=replace|coexist
 # (see install.sh).
@@ -85,6 +87,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         install|apps|remove|update|upgrade|proton|games|repair|report|uninstall) run "$1" ;;
         apply-update) run apply_update ;;  # run by `rice update` from the freshly fetched script
         doctor) shift; cmd_doctor "$@" ;;
+        snapshot) shift; cmd_snapshot "$@" ;;
+        snapshots) cmd_snapshots ;;
         features) shift; cmd_features "$@" ;;
         themes) shift; cmd_themes "$@" ;;
         mouse-test) cmd_mouse_test ;;

@@ -162,7 +162,12 @@ tuning_zen_off() {
         *zen*) warn "сейчас загружено linux-zen: перезагрузись в linux, потом выключай"; return 1 ;;
     esac
     need_sudo
-    sudo pacman -Rns --noconfirm linux-zen || return 1
+    journal_packages_before || { warn "pacman не смог прочитать список пакетов; linux-zen не удалён"; return 1; }
+    if ! sudo pacman -Rns --noconfirm linux-zen; then
+        journal_packages_after || warn "изменение пакетов не записано в журнал rice"
+        return 1
+    fi
+    journal_packages_after || warn "изменение пакетов не записано в журнал rice"
     update_grub
     ok "linux-zen удалён"
 }

@@ -35,7 +35,7 @@ STALE_DATABASE_ERROR='returned error: 404'
 stale_database() { grep -q "$STALE_DATABASE_ERROR" <<<"$PAC_ERRORS"; }  # after a failed pac
 NETWORK_ERROR='Operation too slow|Could not resolve host|Connection timed out|Connection reset|Failed to connect|SSL connect error|transfer closed|Recv failure|failed to synchronize all databases'
 
-pac() {  # pacman that retries downloads cut off by a flaky network; its last errors stay in PAC_ERRORS
+pac_attempts() {  # pacman that retries downloads cut off by a flaky network; its last errors stay in PAC_ERRORS
     # Stalled downloads ("Operation too slow") are common behind throttling; whatever was already
     # fetched stays in the cache, so every retry gets further. From the 2nd failure the fallback
     # mirrors go first, from the 3rd pacman stops giving up on slow transfers.
@@ -61,6 +61,14 @@ pac() {  # pacman that retries downloads cut off by a flaky network; its last er
     done
     rm -f "$errors"
     return 1
+}
+
+pac() {
+    local status
+    journal_packages_before || { warn "pacman не смог прочитать список пакетов; операция отменена"; return 1; }
+    if pac_attempts "$@"; then status=0; else status=$?; fi
+    journal_packages_after || warn "изменение пакетов не записано в журнал rice"
+    return "$status"
 }
 
 enable_multilib() {
@@ -104,7 +112,7 @@ setup_pkg_repo() {
 
 aur_reachable() { curl -fsSI --max-time 10 https://aur.archlinux.org >/dev/null 2>&1; }
 
-aur_install() {  # AUR packages: hypr-rice repo first, the rest built (aur_build)
+aur_install_packages() {  # AUR packages: hypr-rice repo first, the rest built (aur_build)
     local pkg rest=() stale=()
     [ $# -gt 0 ] || return 0
     for pkg in "$@"; do
@@ -123,6 +131,14 @@ aur_install() {  # AUR packages: hypr-rice repo first, the rest built (aur_build
     [ ${#stale[@]} -eq 0 ] || warn "не встали ${stale[*]}: база пакетов устарела, сначала обнови систему: rice upgrade"
     [ ${#rest[@]} -eq 0 ] || aur_build "${rest[@]}" || return 1
     [ ${#stale[@]} -eq 0 ]
+}
+
+aur_install() {
+    local status
+    journal_packages_before || { warn "pacman не смог прочитать список пакетов; операция отменена"; return 1; }
+    if aur_install_packages "$@"; then status=0; else status=$?; fi
+    journal_packages_after || warn "изменение пакетов не записано в журнал rice"
+    return "$status"
 }
 
 aur_build() {  # AUR packages the hypr-rice repo lacks: yay, then the GitHub mirror of the AUR

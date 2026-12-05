@@ -343,12 +343,17 @@ remove_apps() {  # remove_apps ID...: packages, flatpaks, AppImages, files and s
         for hook in $(app_sources "$id" hook); do run_unhook "$hook"; done
     done
     # The program's own package, with its dependencies nothing else needs.
-    [ ${#own[@]} -eq 0 ] || sudo pacman -Rs --noconfirm "${own[@]}" || warn "часть пакетов не удалилась (их требуют другие)"
-    # Its helpers only once they are orphans: installed as dependencies and needed by nothing now.
-    # One the user installed on purpose is explicit, never an orphan, and stays.
-    local orphans=()
-    mapfile -t orphans < <(printf '%s\n' "${helpers[@]}" | grep -xF -f <(pacman -Qdtq 2>/dev/null) || true)
-    [ ${#orphans[@]} -eq 0 ] || sudo pacman -Rs --noconfirm "${orphans[@]}" || warn "часть дополнительных пакетов не удалилась"
+    if journal_packages_before; then
+        [ ${#own[@]} -eq 0 ] || sudo pacman -Rs --noconfirm "${own[@]}" || warn "часть пакетов не удалилась (их требуют другие)"
+        # Its helpers only once they are orphans: installed as dependencies and needed by nothing now.
+        # One the user installed on purpose is explicit, never an orphan, and stays.
+        local orphans=()
+        mapfile -t orphans < <(printf '%s\n' "${helpers[@]}" | grep -xF -f <(pacman -Qdtq 2>/dev/null) || true)
+        [ ${#orphans[@]} -eq 0 ] || sudo pacman -Rs --noconfirm "${orphans[@]}" || warn "часть дополнительных пакетов не удалилась"
+        journal_packages_after || warn "удаление пакетов не записано в журнал rice"
+    else
+        warn "pacman не смог прочитать список пакетов; пакеты программ не удалены"
+    fi
     [ ${#flat[@]} -eq 0 ] || flatpak uninstall --user -y --noninteractive "${flat[@]}" >/dev/null || true
     forget_installed
     ok "удалено: $#"

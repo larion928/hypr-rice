@@ -30,6 +30,8 @@ load_rice() {
     # The files rice keeps outside ~ go under $HOME/root, and sudo refuses the real system folders:
     # sudo is only a pass-through here, a test that reached /etc would change this machine.
     local root="$HOME/root"
+    mkdir -p "$root"
+    SYSTEM_ROOT="$root"
     PACMAN_CONF="$root/etc/pacman.conf"
     MIRRORLIST="$root/etc/pacman.d/mirrorlist"
     SDDM_CONF="$root/etc/sddm.conf"
@@ -61,7 +63,11 @@ load_rice() {
     }
     need_sudo() { :; }
     systemctl() { :; }
-    pacman() { return 1; }
+    gsettings() { :; }
+    pacman() {
+        case "${1:-}" in -Qq|-Qqe|-Q) [ $# -eq 1 ] && return 0 ;; esac
+        return 1
+    }
     flatpak() { return 1; }
     xdg-user-dirs-update() { :; }
     export RICE_ASSUME=y RICE_MODE=replace
